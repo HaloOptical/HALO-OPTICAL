@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HALO OPTICAL — 镜片库存管理系统</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --teal:#0B6147;--teal-mid:#198A65;--teal-light:#E0F4EC;
+  --amber:#9A6100;--amber-light:#FEF3DC;
+  --coral:#992B1A;--coral-light:#FDECEA;
+  --blue:#1557A0;--blue-light:#E7F0FB;
+  --danger:#CC3333;--danger-light:#FDECEA;
+  --success:#1A6B3A;--success-light:#E4F5EC;
+  --bg:#F7F6F2;--surface:#FFFFFF;--border:#E5E2D9;--border2:#D0CCBF;
+  --text:#1C1B18;--text2:#5C5A54;--text3:#9A9790;
+  --font:'DM Sans',sans-serif;--mono:'DM Mono',monospace;
+  --r:10px;--r-sm:6px;--r-lg:14px;
+}
+body{font-family:var(--font);background:var(--bg);color:var(--text);font-size:13px;min-height:100vh}
+.app{display:flex;flex-direction:column;min-height:100vh;max-width:1300px;margin:0 auto;padding:0 0 40px}
+.topbar{background:var(--teal);color:#fff;padding:0 20px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:50;flex-shrink:0}
+.brand{font-size:14px;font-weight:600;letter-spacing:.3px}
+.brand-sub{font-size:11px;opacity:.65;margin-top:1px}
+.role-chip{background:rgba(255,255,255,.18);font-size:11px;padding:3px 10px;border-radius:20px;font-weight:500}
+.nav{display:flex;gap:2px;padding:8px 16px;background:var(--surface);border-bottom:0.5px solid var(--border);overflow-x:auto;flex-shrink:0}
+.nav-btn{padding:6px 13px;border-radius:var(--r-sm);border:none;background:transparent;cursor:pointer;font-size:12px;font-family:var(--font);color:var(--text2);white-space:nowrap;transition:all .15s}
+.nav-btn:hover{background:var(--bg);color:var(--text)}
+.nav-btn.active{background:var(--teal-light);color:var(--teal);font-weight:500}
+.content{flex:1;padding:16px}
+.section{display:none}.section.active{display:block}
+h2{font-size:16px;font-weight:600;margin-bottom:14px;color:var(--text)}
+h3{font-size:11px;font-weight:600;color:var(--text2);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+.card{background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r-lg);padding:14px 16px;margin-bottom:12px}
+.alert{padding:9px 13px;border-radius:var(--r-sm);font-size:12px;margin-bottom:10px;border-left:3px solid;display:flex;gap:8px;align-items:flex-start}
+.alert-ok{background:var(--success-light);border-color:var(--teal);color:var(--success)}
+.alert-err{background:var(--danger-light);border-color:var(--danger);color:var(--danger)}
+.alert-warn{background:var(--amber-light);border-color:var(--amber);color:var(--amber)}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.pill-green{background:var(--success-light);color:var(--success)}
+.pill-amber{background:var(--amber-light);color:var(--amber)}
+.pill-blue{background:var(--blue-light);color:var(--blue)}
+.pill-gray{background:var(--bg);color:var(--text3);border:0.5px solid var(--border)}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{background:var(--bg);padding:7px 10px;text-align:left;font-weight:600;font-size:11px;color:var(--text2);border-bottom:0.5px solid var(--border);white-space:nowrap}
+.tbl td{padding:7px 10px;border-bottom:0.5px solid var(--border);vertical-align:middle}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:#fafaf8}
+.scroll-x{overflow-x:auto}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px}
+.field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:110px}
+.field label{font-size:11px;color:var(--text2);font-weight:600}
+.field select,.field input{padding:7px 10px;border:0.5px solid var(--border);border-radius:var(--r-sm);background:var(--surface);font-size:13px;color:var(--text);font-family:var(--font)}
+.field select:focus,.field input:focus{outline:none;border-color:var(--teal)}
+.btn{padding:7px 14px;border-radius:var(--r-sm);border:0.5px solid var(--border2);background:var(--surface);cursor:pointer;font-size:12px;font-family:var(--font);color:var(--text);transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--bg)}
+.btn-primary{background:var(--teal);color:#fff;border-color:var(--teal)}
+.btn-primary:hover{background:var(--teal-mid)}
+.btn-danger{border-color:#e0b0a8;color:var(--coral);background:var(--surface)}
+.btn-danger:hover{background:var(--coral-light)}
+.btn-sm{padding:3px 9px;font-size:11px}
+.inv-cell{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:88px}
+.qty-row{display:flex;align-items:center;gap:4px}
+.q-badge{min-width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;font-family:var(--mono)}
+.qb0{background:#EEECE6;color:var(--text3)}
+.qb1{background:var(--amber-light);color:var(--amber)}
+.qb2{background:var(--teal-light);color:var(--teal)}
+.qb3{background:#c8eddb;color:#065030}
+.qbtn{width:22px;height:22px;border-radius:50%;border:0.5px solid var(--border2);background:var(--surface);cursor:pointer;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;color:var(--text);transition:all .12s;flex-shrink:0;line-height:1;padding:0}
+.qbtn.plus:hover{background:var(--teal-light);border-color:var(--teal);color:var(--teal)}
+.qbtn.minus:hover{background:var(--danger-light);border-color:var(--danger);color:var(--danger)}
+.tr-mini{font-size:10px;padding:2px 7px;border-radius:20px;border:0.5px solid var(--border2);background:transparent;cursor:pointer;color:var(--text3);white-space:nowrap;font-family:var(--font);transition:all .12s}
+.tr-mini:hover{background:var(--blue-light);border-color:var(--blue);color:var(--blue)}
+.log-item{display:flex;gap:10px;padding:9px 0;border-bottom:0.5px solid var(--border);align-items:flex-start;font-size:12px}
+.log-item:last-child{border-bottom:none}
+.log-ico{width:28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+.li-in{background:var(--success-light);color:var(--success)}
+.li-out{background:var(--coral-light);color:var(--coral)}
+.li-tr{background:var(--blue-light);color:var(--blue)}
+.log-body{flex:1;min-width:0}
+.log-desc{font-weight:500;color:var(--text)}
+.log-meta{color:var(--text3);margin-top:2px;font-size:11px}
+.log-actions{display:flex;gap:5px;margin-top:4px}
+.tabs{display:flex;margin-bottom:14px;border-bottom:0.5px solid var(--border)}
+.tab{padding:7px 14px;border:none;background:transparent;cursor:pointer;font-size:12px;font-family:var(--font);color:var(--text2);border-bottom:2px solid transparent;margin-bottom:-0.5px;white-space:nowrap}
+.tab.active{color:var(--teal);border-bottom-color:var(--teal);font-weight:500}
+.toast-area{min-height:34px;margin-bottom:10px}
+.toast{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:var(--r-sm);font-size:12px;border-left:3px solid;animation:fIn .2s ease}
+.t-ok{background:var(--success-light);border-color:var(--teal);color:var(--success)}
+.t-warn{background:var(--amber-light);border-color:var(--amber);color:var(--amber)}
+.t-err{background:var(--danger-light);border-color:var(--danger);color:var(--danger)}
+@keyframes fIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.overlay.open{display:flex}
+.modal{background:var(--surface);border-radius:var(--r-lg);padding:20px 22px;width:100%;max-width:400px;box-shadow:0 8px 40px rgba(0,0,0,.18);margin:auto}
+.modal h3{font-size:15px;font-weight:600;margin-bottom:4px}
+.modal-sub{font-size:11px;color:var(--text2);padding:7px 10px;background:var(--bg);border-radius:var(--r-sm);margin-bottom:14px;font-family:var(--mono)}
+.mf{margin-bottom:10px;display:flex;flex-direction:column;gap:4px}
+.mf label{font-size:11px;color:var(--text2);font-weight:600}
+.mf select,.mf input{padding:7px 10px;border:0.5px solid var(--border);border-radius:var(--r-sm);background:var(--surface);font-size:13px;color:var(--text);font-family:var(--font)}
+.mf select:focus,.mf input:focus{outline:none;border-color:var(--teal)}
+.qty-ctrl{display:flex;align-items:center;gap:8px}
+.qcb{width:30px;height:30px;border-radius:50%;border:0.5px solid var(--border2);background:var(--surface);cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;transition:all .12s;font-family:var(--font)}
+.qcb:hover{background:var(--bg)}
+.qcv{font-size:18px;font-weight:600;font-family:var(--mono);min-width:32px;text-align:center}
+.pset{padding:3px 8px;border-radius:20px;border:0.5px solid var(--border2);background:var(--bg);cursor:pointer;font-size:11px;font-family:var(--font);color:var(--text2);transition:all .12s}
+.pset:hover{background:var(--teal-light);border-color:var(--teal);color:var(--teal)}
+.modal-footer{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+.mbtn{padding:8px 18px;border-radius:var(--r-sm);border:0.5px solid var(--border2);background:transparent;cursor:pointer;font-size:12px;font-family:var(--font);color:var(--text);transition:all .12s}
+.mbtn:hover{background:var(--bg)}
+.mbtn.ok{color:#fff;border:none;font-weight:500}
+.mbtn.ok-in{background:var(--teal)}.mbtn.ok-in:hover{background:var(--teal-mid)}
+.mbtn.ok-out{background:var(--coral)}.mbtn.ok-out:hover{background:#b33321}
+.mbtn.ok-tr{background:var(--blue)}.mbtn.ok-tr:hover{background:#1168bb}
+.mbtn.ok-save{background:var(--teal)}.mbtn.ok-save:hover{background:var(--teal-mid)}
+.branch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:14px}
+.branch-card{padding:10px 12px;border:0.5px solid var(--border);border-radius:var(--r);cursor:pointer;transition:all .15s;background:var(--surface)}
+.branch-card:hover,.branch-card.sel{border-color:var(--teal);background:var(--teal-light)}
+.bc-name{font-weight:500;font-size:13px}
+.bc-count{font-size:11px;color:var(--text3);margin-top:2px}
+.branch-card.sel .bc-count{color:var(--teal-mid)}
+.perm-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.perm-item{display:flex;align-items:center;gap:8px;font-size:12px;padding:5px 0}
+.toggle{width:34px;height:19px;border-radius:20px;border:0.5px solid var(--border);position:relative;cursor:pointer;transition:background .2s;background:var(--bg);flex-shrink:0}
+.toggle.on{background:var(--teal);border-color:var(--teal)}
+.toggle::after{content:'';width:15px;height:15px;border-radius:50%;background:#fff;position:absolute;top:1px;left:1px;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle.on::after{left:17px}
+.rep-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:0.5px solid var(--border);font-size:12px}
+.rep-bar-wrap{flex:1;background:var(--bg);border-radius:20px;height:7px;overflow:hidden}
+.rep-bar{height:100%;border-radius:20px;background:var(--teal)}
+.rep-num{min-width:36px;text-align:right;font-weight:600;color:var(--teal);font-family:var(--mono)}
+.empty{padding:24px;text-align:center;color:var(--text3);font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="topbar">
+  <div><div class="brand">HALO OPTICAL</div><div class="brand-sub">镜片库存管理系统</div></div>
+  <span class="role-chip">管理层</span>
+</div>
+<div class="nav">
+  <button class="nav-btn active" onclick="showSec('dashboard',this)">Dashboard</button>
+  <button class="nav-btn" onclick="showSec('inventory',this)">库存查看</button>
+  <button class="nav-btn" onclick="showSec('add-stock',this)">新增库存</button>
+  <button class="nav-btn" onclick="showSec('transfer',this)">调货</button>
+  <button class="nav-btn" onclick="showSec('search',this)">搜索度数</button>
+  <button class="nav-btn" onclick="showSec('lens-mgmt',this)">镜片管理</button>
+  <button class="nav-btn" onclick="showSec('logs',this)">操作记录</button>
+  <button class="nav-btn" onclick="showSec('reports',this)">报表</button>
+  <button class="nav-btn" onclick="showSec('settings',this)">权限 / 分行</button>
+</div>
+<div class="content">
+
+<!-- DASHBOARD -->
+<div class="section active" id="sec-dashboard">
+  <h2>各分行库存概览</h2>
+  <div class="card">
+    <div class="scroll-x">
+      <table class="tbl">
+        <thead><tr><th>分行</th><th>总库存（pcs）</th><th>镜片种类</th></tr></thead>
+        <tbody id="dash-body"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="card"><h3>最近操作</h3><div id="dash-logs"></div></div>
+</div>
+
+<!-- INVENTORY -->
+<div class="section" id="sec-inventory">
+  <h2>库存查看</h2>
+  <div class="toast-area"><div id="inv-toast" style="display:none"></div></div>
+  <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding:10px 14px;background:var(--surface);border:0.5px solid var(--border);border-radius:var(--r)">
+    <span style="font-size:11px;color:var(--text2);font-weight:600;white-space:nowrap">员工名字：</span>
+    <input id="inv-staff" placeholder="操作前请先输入员工名字" style="flex:1;max-width:240px;padding:6px 10px;border:0.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--font);font-size:13px">
+    <span style="font-size:11px;color:var(--text3)">所有 +/− 和 Transfer 操作将自动记录</span>
+  </div>
+  <div class="branch-grid" id="inv-branch-grid"></div>
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <div class="field"><label>镜片分类</label><select id="inv-cat" onchange="renderInventory()"><option value="">全部分类</option></select></div>
+      <div class="field"><label>显示分行</label><select id="inv-branch" onchange="onInvBranchChange()"><option value="">全部分行</option></select></div>
+      <div class="field"><label>筛选</label>
+        <select id="inv-filter" onchange="renderInventory()">
+          <option value="all">显示全部</option><option value="instock">只显示有货</option>
+        </select>
+      </div>
+    </div>
+    <div class="scroll-x" id="inv-wrap"></div>
+  </div>
+</div>
+
+<!-- ADD STOCK -->
+<div class="section" id="sec-add-stock">
+  <h2>新增库存记录</h2>
+  <div class="card">
+    <p style="font-size:12px;color:var(--text2);margin-bottom:14px;padding:8px 12px;background:var(--bg);border-radius:var(--r-sm);border-left:3px solid var(--teal)">
+      每一笔库存手动输入。输入什么度数就只记录那一个度数，系统不会自动生成其他相关度数。
+    </p>
+    <div class="row">
+      <div class="field"><label>分行</label><select id="as-branch"></select></div>
+      <div class="field"><label>员工姓名</label><input id="as-staff" placeholder="输入员工姓名"></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>镜片分类</label><select id="as-cat"></select></div>
+      <div class="field"><label>SPH 度数</label><input id="as-sph" placeholder="如：-2.00 或 PL"></div>
+      <div class="field"><label>CYL 散光度数（无散光留空）</label><input id="as-cyl" placeholder="如：-0.25，无则留空"></div>
+      <div class="field" style="max-width:110px"><label>数量（pcs）</label><input id="as-qty" type="number" min="1" value="1"></div>
+    </div>
+    <div class="field" style="margin-bottom:14px"><label>备注（可选）</label><input id="as-note" placeholder="备注"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="doAddStock()">确认入库</button>
+      <button class="btn" onclick="clearAddStock()">清除</button>
+    </div>
+    <div id="as-fb" style="margin-top:10px"></div>
+  </div>
+  <div class="card"><h3>今日入库记录</h3><div id="as-today"></div></div>
+</div>
+
+<!-- TRANSFER -->
+<div class="section" id="sec-transfer">
+  <h2>分行调货</h2>
+  <div class="card">
+    <div class="row">
+      <div class="field"><label>发出分行（From）</label><select id="tr-from"></select></div>
+      <div style="align-self:flex-end;padding-bottom:8px;font-size:20px;color:var(--teal)">→</div>
+      <div class="field"><label>接收分行（To）</label><select id="tr-to"></select></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>经手员工</label><input id="tr-staff" placeholder="员工姓名"></div>
+      <div class="field"><label>镜片分类</label><select id="tr-cat"></select></div>
+    </div>
+    <div class="row">
+      <div class="field"><label>SPH 度数</label><input id="tr-sph" placeholder="如：-2.00 或 PL"></div>
+      <div class="field"><label>CYL 散光（无则留空）</label><input id="tr-cyl" placeholder="如：-0.25"></div>
+      <div class="field" style="max-width:130px"><label>数量</label>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+          <button class="qcb" onclick="adjTrQty(-1)">−</button>
+          <span id="tr-qty-val" style="font-size:16px;font-weight:600;font-family:var(--mono);min-width:28px;text-align:center">1</span>
+          <button class="qcb" onclick="adjTrQty(1)">+</button>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-primary" onclick="doTransfer()">确认调货</button>
+      <button class="btn" onclick="clearTrForm()">清除</button>
+    </div>
+    <div id="tr-fb" style="margin-top:10px"></div>
+  </div>
+  <div class="card"><h3>调货记录</h3><div id="tr-logs"></div></div>
+</div>
+
+<!-- SEARCH -->
+<div class="section" id="sec-search">
+  <h2>搜索度数</h2>
+  <div class="card">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px">
+      <input id="srch-sph" placeholder="SPH（如：-2.00 或 PL）" style="flex:1;min-width:140px;padding:7px 10px;border:0.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--font);font-size:13px">
+      <input id="srch-cyl" placeholder="CYL（如：-0.25，可留空）" style="flex:1;min-width:140px;padding:7px 10px;border:0.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--font);font-size:13px">
+      <select id="srch-cat" style="padding:7px 10px;border:0.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--font);font-size:13px"><option value="">全部分类</option></select>
+      <button class="btn btn-primary" onclick="doSearch()">搜索</button>
+    </div>
+    <div id="srch-results"></div>
+  </div>
+</div>
+
+<!-- LENS MGMT -->
+<div class="section" id="sec-lens-mgmt">
+  <h2>镜片管理</h2>
+  <div class="card">
+    <h3>新增镜片种类</h3>
+    <div class="row">
+      <div class="field"><label>镜片名称</label><input id="nl-name" placeholder="如：1.56 UVNEX Blue Cut"></div>
+      <div class="field"><label>品牌 / 备注（可选）</label><input id="nl-brand" placeholder="如：Essilor"></div>
+      <button class="btn btn-primary" style="align-self:flex-end" onclick="addLensType()">新增</button>
+    </div>
+  </div>
+  <div class="card">
+    <h3>现有镜片种类</h3>
+    <table class="tbl"><thead><tr><th>名称</th><th>品牌</th><th>操作</th></tr></thead>
+    <tbody id="lt-body"></tbody></table>
+  </div>
+</div>
+
+<!-- LOGS -->
+<div class="section" id="sec-logs">
+  <h2>操作记录</h2>
+  <p style="font-size:12px;color:var(--text2);margin-bottom:12px">每条记录均可 <b>修改</b> 或 <b>删除</b>。操作后库存自动回滚并重新计算。</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+    <select id="lf-branch" onchange="renderLogs()" style="padding:6px 10px;border:0.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--font);font-size:12px"><option value="">全部分行</option></select>
+    <select id="lf-type" onchange="renderLogs()" style="padding:6px 10px;border:0.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--font);font-size:12px">
+      <option value="">全部操作</option><option value="IN">入库</option><option value="OUT">出库</option><option value="TRANSFER">调货</option>
+    </select>
+    <input id="lf-staff" placeholder="员工姓名..." onkeyup="renderLogs()" style="padding:6px 10px;border:0.5px solid var(--border);border-radius:var(--r-sm);font-family:var(--font);font-size:12px;width:140px">
+  </div>
+  <div id="full-logs"></div>
+</div>
+
+<!-- REPORTS -->
+<div class="section" id="sec-reports">
+  <h2>报表统计</h2>
+  <div class="card"><h3>各分行总库存</h3><div id="rep-branch"></div></div>
+  <div class="card"><h3>使用最多的镜片（出库统计）</h3><div id="rep-top"></div></div>
+</div>
+
+<!-- SETTINGS -->
+<div class="section" id="sec-settings">
+  <h2>权限 / 分行管理</h2>
+  <div class="tabs">
+    <button class="tab active" onclick="switchSettingsTab('branches',this)">分行管理</button>
+    <button class="tab" onclick="switchSettingsTab('users',this)">员工权限</button>
+  </div>
+  <div id="st-branches">
+    <div class="card">
+      <h3>新增分行</h3>
+      <div class="row">
+        <div class="field"><label>分行名称</label><input id="nb-name" placeholder="如：Machang Bubok"></div>
+        <button class="btn btn-primary" style="align-self:flex-end" onclick="addBranch()">➕ 新增分行</button>
+      </div>
+      <div id="nb-fb" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h3>现有分行（删除前必须清空库存）</h3>
+      <table class="tbl"><thead><tr><th>分行名称</th><th>总库存</th><th>操作</th></tr></thead>
+      <tbody id="branches-body"></tbody></table>
+    </div>
+  </div>
+  <div id="st-users" style="display:none">
+    <div class="card">
+      <h3>新增用户</h3>
+      <div class="row">
+        <div class="field"><label>员工姓名</label><input id="su-name" placeholder="输入员工姓名"></div>
+        <div class="field"><label>所属分行</label><select id="su-branch"></select></div>
+        <div class="field"><label>角色</label>
+          <select id="su-role"><option value="manager">管理层（全权限）</option><option value="staff">普通员工（查看+出库）</option></select>
+        </div>
+        <button class="btn btn-primary" style="align-self:flex-end" onclick="addUser()">新增</button>
+      </div>
+    </div>
+    <div class="card">
+      <table class="tbl"><thead><tr><th>员工</th><th>分行</th><th>角色</th><th>查看</th><th>出库</th><th>入库</th><th>修改</th><th>调货</th><th>操作</th></tr></thead>
+      <tbody id="users-body"></tbody></table>
+    </div>
+    <div class="card"><h3>权限说明</h3>
+      <div class="perm-grid">
+        <div class="perm-item"><div class="toggle on"></div><span>查看库存（全员）</span></div>
+        <div class="perm-item"><div class="toggle on"></div><span>出库操作（全员）</span></div>
+        <div class="perm-item"><div class="toggle on"></div><span>入库操作（管理层）</span></div>
+        <div class="perm-item"><div class="toggle on"></div><span>调货操作（管理层）</span></div>
+        <div class="perm-item"><div class="toggle on"></div><span>修改镜片资料（管理层）</span></div>
+        <div class="perm-item"><div class="toggle on"></div><span>查看操作记录（管理层）</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+</div></div>
+
+<!-- MODAL: inline +/- / Transfer -->
+<div class="overlay" id="modal-overlay">
+  <div class="modal">
+    <h3 id="m-title">操作</h3>
+    <div class="modal-sub" id="m-sub"></div>
+    <div id="m-std">
+      <div class="mf"><label>数量</label>
+        <div style="display:flex;align-items:center;gap:6px">
+          <div class="qty-ctrl"><button class="qcb" onclick="mAdj(-1)">−</button><span class="qcv" id="m-qty-show">1</span><button class="qcb" onclick="mAdj(1)">+</button></div>
+          <div style="display:flex;gap:4px"><button class="pset" onclick="setMQ(2)">×2</button><button class="pset" onclick="setMQ(3)">×3</button><button class="pset" onclick="setMQ(5)">×5</button></div>
+        </div>
+      </div>
+      <div class="mf"><label>员工名字</label><input id="m-staff-std" placeholder="输入员工名字"></div>
+    </div>
+    <div id="m-tr" style="display:none">
+      <div class="mf"><label>发出分行（From）</label><select id="m-from"></select></div>
+      <div class="mf"><label>接收分行（To）</label><select id="m-to"></select></div>
+      <div class="mf"><label>数量</label>
+        <div class="qty-ctrl"><button class="qcb" onclick="mAdj(-1)">−</button><span class="qcv" id="m-qty-show2">1</span><button class="qcb" onclick="mAdj(1)">+</button></div>
+      </div>
+      <div class="mf"><label>员工名字</label><input id="m-staff-tr" placeholder="输入员工名字"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="mbtn" onclick="closeModal('modal-overlay')">取消</button>
+      <button class="mbtn ok" id="m-ok-btn" onclick="doModalOp()">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Edit Log -->
+<div class="overlay" id="edit-log-overlay">
+  <div class="modal">
+    <h3>修改操作记录</h3>
+    <div class="modal-sub" id="el-sub"></div>
+    <div id="el-in-fields">
+      <div class="mf"><label>分行</label><select id="el-branch"></select></div>
+      <div class="mf"><label>镜片分类</label><select id="el-cat"></select></div>
+      <div class="mf"><label>SPH</label><input id="el-sph" placeholder="-2.00"></div>
+      <div class="mf"><label>CYL（无散光留空）</label><input id="el-cyl" placeholder="-0.25"></div>
+      <div class="mf"><label>数量</label><input id="el-qty" type="number" min="1" value="1"></div>
+      <div class="mf"><label>员工</label><input id="el-staff"></div>
+    </div>
+    <div id="el-tr-fields" style="display:none">
+      <div class="mf"><label>发出分行（From）</label><select id="el-from"></select></div>
+      <div class="mf"><label>接收分行（To）</label><select id="el-to"></select></div>
+      <div class="mf"><label>镜片分类</label><select id="el-tr-cat"></select></div>
+      <div class="mf"><label>SPH</label><input id="el-tr-sph"></div>
+      <div class="mf"><label>CYL（无散光留空）</label><input id="el-tr-cyl"></div>
+      <div class="mf"><label>数量</label><input id="el-tr-qty" type="number" min="1" value="1"></div>
+      <div class="mf"><label>员工</label><input id="el-tr-staff"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="mbtn" onclick="closeModal('edit-log-overlay')">取消</button>
+      <button class="mbtn ok ok-save" onclick="saveEditLog()">保存修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Edit Lens -->
+<div class="overlay" id="edit-lens-overlay">
+  <div class="modal">
+    <h3>编辑镜片</h3>
+    <div class="mf"><label>镜片名称</label><input id="eln-name"></div>
+    <div class="mf"><label>品牌</label><input id="eln-brand"></div>
+    <div class="modal-footer">
+      <button class="mbtn" onclick="closeModal('edit-lens-overlay')">取消</button>
+      <button class="mbtn ok ok-save" onclick="saveEditLens()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Confirm -->
+<div class="overlay" id="confirm-overlay">
+  <div class="modal" style="max-width:360px">
+    <h3>确认操作</h3>
+    <div style="font-size:13px;color:var(--text);margin:12px 0;line-height:1.6" id="confirm-msg"></div>
+    <div class="modal-footer">
+      <button class="mbtn" onclick="closeModal('confirm-overlay')">取消</button>
+      <button class="mbtn ok ok-out" id="confirm-ok-btn">确认</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ──
+let BRANCHES = ['Iconic Point','Kulim','Icon City','Kepong','Juru','Bukit Minyak','Melaka'];
+let lensTypes = [
+  {name:'1.56 UVNEX',brand:'Standard'},
+  {name:'1.56 UC',brand:'Standard'},
+  {name:'1.60 UVNEX',brand:'Premium'},
+  {name:'1.67 UVNEX',brand:'Premium'},
+  {name:'1.74 UVNEX',brand:'Ultra'},
+];
+// inventory[branch][lens][sph|cyl] = qty
+let inventory = {};
+BRANCHES.forEach(b=>{inventory[b]={};});
+let logs=[], nextId=1, trQty=1, editLensIdx=-1, editLogId=null;
+let mState={type:'',lens:'',branch:'',sph:'',cyl:'',qty:1};
+let users=[
+  {name:'Ali Hassan',branch:'Iconic Point',role:'manager'},
+  {name:'Siti Rahimah',branch:'Kulim',role:'manager'},
+  {name:'Tan Wei Liang',branch:'Icon City',role:'staff'},
+];
+
+// ── HELPERS ──
+function nowStr(){return new Date().toLocaleString('zh',{hour12:false,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).replace(/\//g,'-');}
+function invKey(s,c){return (s||'').trim()+'|'+(c||'').trim();}
+function getQ(b,l,s,c){return inventory[b]?.[l]?.[invKey(s,c)]||0;}
+function setQ(b,l,s,c,v){if(!inventory[b])inventory[b]={};if(!inventory[b][l])inventory[b][l]={};inventory[b][l][invKey(s,c)]=Math.max(0,v);}
+function addQ(b,l,s,c,d){setQ(b,l,s,c,getQ(b,l,s,c)+d);}
+function branchTotal(b){let t=0;Object.values(inventory[b]||{}).forEach(lo=>Object.values(lo).forEach(v=>t+=v));return t;}
+function branchLensCount(b){return Object.keys(inventory[b]||{}).filter(l=>Object.values(inventory[b][l]).some(v=>v>0)).length;}
+function qCls(v){return v===0?'qb0':v===1?'qb1':v===2?'qb2':'qb3';}
+function eid(b,l,s,c){const e=x=>(x||'').replace(/[^a-zA-Z0-9]/g,'_');return 'q_'+e(b)+'__'+e(l)+'__'+e(s)+'__'+e(c);}
+function updateBadge(b,l,s,c){const v=getQ(b,l,s,c);const el=document.getElementById(eid(b,l,s,c));if(el){el.textContent=v;el.className='q-badge '+qCls(v);}}
+function closeModal(id){document.getElementById(id).classList.remove('open');}
+function showFb(id,msg,type){const el=document.getElementById(id);if(!el)return;const c=type==='ok'?'alert-ok':type==='err'?'alert-err':'alert-warn';el.innerHTML=`<div class="alert ${c}">${msg}</div>`;setTimeout(()=>el.innerHTML='',4500);}
+let toastT;
+function showToast(msg,type){const el=document.getElementById('inv-toast');el.className='toast t-'+(type==='ok'?'ok':type==='err'?'err':'warn');el.textContent=msg;el.style.display='inline-flex';clearTimeout(toastT);toastT=setTimeout(()=>el.style.display='none',4000);}
+function esc(s){return (s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+
+function populateSel(id,items,includeAll,curVal){
+  const el=document.getElementById(id);if(!el)return;
+  el.innerHTML=(includeAll?'<option value="">全部</option>':'')+items.map(x=>`<option>${x}</option>`).join('');
+  if(curVal&&[...el.options].some(o=>o.value===curVal))el.value=curVal;
+}
+function refreshAllSelects(){
+  const bAll=BRANCHES, cAll=lensTypes.map(l=>l.name);
+  populateSel('inv-branch',bAll,true); populateSel('inv-cat',cAll,true);
+  populateSel('as-branch',bAll,false); populateSel('as-cat',cAll,false);
+  populateSel('tr-from',bAll,false); populateSel('tr-to',bAll,false);
+  populateSel('tr-cat',cAll,false);
+  populateSel('su-branch',bAll,false);
+  populateSel('lf-branch',bAll,true);
+  populateSel('srch-cat',cAll,true);
+}
+
+// ── LOG APPLY / ROLLBACK ──
+function applyLog(l){
+  if(l.type==='IN') addQ(l.branch,l.lens,l.sph,l.cyl,l.qty);
+  else if(l.type==='OUT') addQ(l.branch,l.lens,l.sph,l.cyl,-l.qty);
+  else if(l.type==='TRANSFER'){addQ(l.branch,l.lens,l.sph,l.cyl,-l.qty);addQ(l.toBranch,l.lens,l.sph,l.cyl,l.qty);}
+}
+function rollbackLog(l){
+  if(l.type==='IN') addQ(l.branch,l.lens,l.sph,l.cyl,-l.qty);
+  else if(l.type==='OUT') addQ(l.branch,l.lens,l.sph,l.cyl,l.qty);
+  else if(l.type==='TRANSFER'){addQ(l.branch,l.lens,l.sph,l.cyl,l.qty);addQ(l.toBranch,l.lens,l.sph,l.cyl,-l.qty);}
+}
+
+// ── SECTION NAV ──
+function showSec(id,btn){
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('sec-'+id).classList.add('active');btn.classList.add('active');
+  if(id==='dashboard') renderDashboard();
+  if(id==='inventory'){renderBranchGrid();renderInventory();}
+  if(id==='add-stock') renderAddStockToday();
+  if(id==='transfer') renderTrLogs();
+  if(id==='logs') renderLogs();
+  if(id==='reports') renderReports();
+  if(id==='lens-mgmt') renderLensTypes();
+  if(id==='settings'){renderBranchesSettings();renderUsers();}
+}
+
+// ── DASHBOARD ──
+function logHtml(l,showActions){
+  const m={IN:{cls:'li-in',lbl:'入'},OUT:{cls:'li-out',lbl:'出'},TRANSFER:{cls:'li-tr',lbl:'调'}};
+  const ic=m[l.type]||{cls:'li-in',lbl:'?'};
+  const deg=l.sph+(l.cyl?' / '+l.cyl:'');
+  let desc=l.type==='TRANSFER'?`${l.branch} → ${l.toBranch}  ｜  ${l.lens}  ${deg}  × ${l.qty} pcs`:`[${l.type}]  ${l.branch}  ｜  ${l.lens}  ${deg}  × ${l.qty} pcs`;
+  let actions=showActions?`<div class="log-actions">
+    <button class="btn btn-sm" style="border-color:var(--amber);color:var(--amber)" onclick="openEditLog(${l.id})">✏ 修改</button>
+    <button class="btn btn-sm btn-danger" onclick="confirmDeleteLog(${l.id})">🗑 删除</button>
+  </div>`:'';
+  return `<div class="log-item"><div class="log-ico ${ic.cls}">${ic.lbl}</div><div class="log-body"><div class="log-desc">${desc}</div><div class="log-meta">${l.staff}  ｜  ${l.time}</div>${actions}</div></div>`;
+}
+function renderDashboard(){
+  document.getElementById('dash-body').innerHTML=BRANCHES.map(b=>`<tr><td><b>${b}</b></td><td style="font-family:var(--mono);font-size:14px;font-weight:600;color:var(--teal)">${branchTotal(b)}</td><td>${branchLensCount(b)}</td></tr>`).join('');
+  document.getElementById('dash-logs').innerHTML=logs.slice(0,6).map(l=>logHtml(l,false)).join('')||'<div class="empty">暂无操作记录</div>';
+}
+
+// ── INVENTORY ──
+function renderBranchGrid(){
+  const sel=document.getElementById('inv-branch').value;
+  document.getElementById('inv-branch-grid').innerHTML=BRANCHES.map(b=>`<div class="branch-card ${sel===b?'sel':''}" onclick="selBranchCard('${esc(b)}')"><div class="bc-name">${b}</div><div class="bc-count">${branchTotal(b)} pcs</div></div>`).join('');
+}
+function selBranchCard(b){document.getElementById('inv-branch').value=b;renderBranchGrid();renderInventory();}
+function onInvBranchChange(){renderBranchGrid();renderInventory();}
+
+function renderInventory(){
+  const catF=document.getElementById('inv-cat').value;
+  const bF=document.getElementById('inv-branch').value;
+  const onlyIn=document.getElementById('inv-filter').value==='instock';
+  const bList=bF?[bF]:BRANCHES;
+  const cList=catF?[catF]:lensTypes.map(l=>l.name);
+  let html='';
+  cList.forEach(lens=>{
+    const keys=new Set();
+    bList.forEach(b=>Object.keys(inventory[b]?.[lens]||{}).forEach(k=>{
+      if(!onlyIn||inventory[b][lens][k]>0) keys.add(k);
+    }));
+    if(!keys.size) return;
+    let rows='';
+    [...keys].sort().forEach(k=>{
+      const [sph,cyl]=k.split('|');
+      const vals=bList.map(b=>inventory[b]?.[lens]?.[k]||0);
+      if(onlyIn&&vals.every(v=>v===0)) return;
+      rows+=`<tr><td style="font-family:var(--mono);font-size:12px">${sph}${cyl?' / '+cyl:''}</td>`;
+      bList.forEach(b=>{
+        const v=inventory[b]?.[lens]?.[k]||0;
+        const id=eid(b,lens,sph,cyl);
+        rows+=`<td><div class="inv-cell"><div class="qty-row">
+          <button class="qbtn minus" onclick="quickAdj('${esc(lens)}','${esc(b)}','${esc(sph)}','${esc(cyl)}',-1)">−</button>
+          <span class="q-badge ${qCls(v)}" id="${id}">${v}</span>
+          <button class="qbtn plus" onclick="quickAdj('${esc(lens)}','${esc(b)}','${esc(sph)}','${esc(cyl)}',1)">+</button>
+        </div>
+        <button class="tr-mini" onclick="openInvModal('TRANSFER','${esc(lens)}','${esc(b)}','${esc(sph)}','${esc(cyl)}')">⇄ Transfer</button>
+        </div></td>`;
+      });
+      rows+='</tr>';
+    });
+    if(!rows) return;
+    html+=`<div style="margin-bottom:20px"><div style="font-size:12px;font-weight:600;color:var(--teal);margin-bottom:8px;padding-bottom:4px;border-bottom:0.5px solid var(--border)">${lens}</div>
+    <table class="tbl"><thead><tr><th>度数</th>${bList.map(b=>`<th style="text-align:center;min-width:90px">${b}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  });
+  document.getElementById('inv-wrap').innerHTML=html||'<div class="empty">暂无库存数据。请先在「新增库存」页面手动输入。</div>';
+}
+
+function quickAdj(lens,branch,sph,cyl,delta){
+  const staff=document.getElementById('inv-staff').value.trim();
+  if(!staff){showToast('请先填写员工名字！','warn');return;}
+  const cur=getQ(branch,lens,sph,cyl);
+  if(delta<0&&cur<=0){showToast(`${branch} 库存已是 0，无法减少！`,'err');return;}
+  const log={id:nextId++,type:delta>0?'IN':'OUT',branch,staff,lens,sph,cyl,qty:1,time:nowStr()};
+  applyLog(log);logs.unshift(log);
+  updateBadge(branch,lens,sph,cyl);
+  renderBranchGrid();renderDashboard();
+  showToast(`${delta>0?'入库 +1':'出库 −1'} ✓  ${branch} | ${lens} ${sph}${cyl?' / '+cyl:''} | ${staff}`,'ok');
+}
+
+// ── INLINE MODAL ──
+function openInvModal(type,lens,branch,sph,cyl){
+  mState={type,lens,branch,sph,cyl,qty:1};
+  const titles={IN:'入库 IN STOCK',OUT:'出库 OUT STOCK',TRANSFER:'调货 Transfer'};
+  document.getElementById('m-title').textContent=titles[type];
+  document.getElementById('m-sub').textContent=`${lens}  ${sph}${cyl?' / '+cyl:''}  ｜  ${branch}`;
+  document.getElementById('m-qty-show').textContent=1;
+  document.getElementById('m-qty-show2').textContent=1;
+  const si=document.getElementById('inv-staff').value.trim();
+  document.getElementById('m-staff-std').value=si;
+  document.getElementById('m-staff-tr').value=si;
+  const isTr=type==='TRANSFER';
+  document.getElementById('m-std').style.display=isTr?'none':'block';
+  document.getElementById('m-tr').style.display=isTr?'block':'none';
+  if(isTr){
+    document.getElementById('m-from').innerHTML=BRANCHES.map(b=>`<option ${b===branch?'selected':''}>${b}</option>`).join('');
+    document.getElementById('m-to').innerHTML=BRANCHES.filter(b=>b!==branch).map(b=>`<option>${b}</option>`).join('');
+  }
+  const btn=document.getElementById('m-ok-btn');
+  btn.className='mbtn ok '+(type==='IN'?'ok-in':type==='OUT'?'ok-out':'ok-tr');
+  btn.textContent=type==='IN'?'确认入库':type==='OUT'?'确认出库':'确认调货';
+  document.getElementById('modal-overlay').classList.add('open');
+}
+function mAdj(d){mState.qty=Math.max(1,mState.qty+d);document.getElementById('m-qty-show').textContent=mState.qty;document.getElementById('m-qty-show2').textContent=mState.qty;}
+function setMQ(n){mState.qty=n;document.getElementById('m-qty-show').textContent=n;document.getElementById('m-qty-show2').textContent=n;}
+function doModalOp(){
+  const{type,lens,branch,sph,cyl,qty}=mState;
+  const isTr=type==='TRANSFER';
+  const staff=(isTr?document.getElementById('m-staff-tr'):document.getElementById('m-staff-std')).value.trim();
+  if(!staff){showToast('请输入员工名字','warn');return;}
+  if(type==='IN'){
+    const log={id:nextId++,type:'IN',branch,staff,lens,sph,cyl,qty,time:nowStr()};
+    applyLog(log);logs.unshift(log);updateBadge(branch,lens,sph,cyl);closeModal('modal-overlay');
+    showToast(`入库 ✓ ${branch} | ${lens} ${sph}${cyl?' / '+cyl:''} +${qty} | ${staff}`,'ok');
+  } else if(type==='OUT'){
+    const cur=getQ(branch,lens,sph,cyl);
+    if(cur<qty){showToast(`库存不足！${branch} 目前只有 ${cur} 片`,'err');return;}
+    const log={id:nextId++,type:'OUT',branch,staff,lens,sph,cyl,qty,time:nowStr()};
+    applyLog(log);logs.unshift(log);updateBadge(branch,lens,sph,cyl);closeModal('modal-overlay');
+    showToast(`出库 ✓ ${branch} | ${lens} ${sph}${cyl?' / '+cyl:''} −${qty} | ${staff}`,'ok');
+  } else {
+    const from=document.getElementById('m-from').value;
+    const to=document.getElementById('m-to').value;
+    if(from===to){showToast('发出和接收分行不能相同','err');return;}
+    const cur=getQ(from,lens,sph,cyl);
+    if(cur<qty){showToast(`${from} 库存不足！只有 ${cur} 片`,'err');return;}
+    const log={id:nextId++,type:'TRANSFER',branch:from,toBranch:to,staff,lens,sph,cyl,qty,time:nowStr()};
+    applyLog(log);logs.unshift(log);updateBadge(from,lens,sph,cyl);updateBadge(to,lens,sph,cyl);closeModal('modal-overlay');
+    showToast(`调货 ✓ ${from} → ${to} | ${lens} ${sph}${cyl?' / '+cyl:''} ×${qty} | ${staff}`,'ok');
+  }
+  renderBranchGrid();renderDashboard();
+}
+
+// ── ADD STOCK ──
+function doAddStock(){
+  const branch=document.getElementById('as-branch').value;
+  const staff=document.getElementById('as-staff').value.trim();
+  const lens=document.getElementById('as-cat').value;
+  const sph=document.getElementById('as-sph').value.trim();
+  const cyl=document.getElementById('as-cyl').value.trim();
+  const qty=parseInt(document.getElementById('as-qty').value)||0;
+  if(!staff){showFb('as-fb','请输入员工姓名','warn');return;}
+  if(!sph){showFb('as-fb','请输入 SPH 度数','warn');return;}
+  if(qty<1){showFb('as-fb','数量至少为 1','warn');return;}
+  const log={id:nextId++,type:'IN',branch,staff,lens,sph,cyl,qty,time:nowStr()};
+  applyLog(log);logs.unshift(log);
+  showFb('as-fb',`入库成功 ✓  ${branch} | ${lens}  ${sph}${cyl?' / '+cyl:''}  × ${qty} pcs  | ${staff}`,'ok');
+  renderAddStockToday();renderDashboard();
+  document.getElementById('as-sph').value='';document.getElementById('as-cyl').value='';document.getElementById('as-qty').value='1';
+}
+function clearAddStock(){['as-staff','as-sph','as-cyl','as-note'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});document.getElementById('as-qty').value='1';document.getElementById('as-fb').innerHTML='';}
+function renderAddStockToday(){document.getElementById('as-today').innerHTML=logs.filter(l=>l.type==='IN').slice(0,10).map(l=>logHtml(l,false)).join('')||'<div class="empty">暂无入库记录</div>';}
+
+// ── TRANSFER PAGE ──
+function adjTrQty(d){trQty=Math.max(1,trQty+d);document.getElementById('tr-qty-val').textContent=trQty;}
+function doTransfer(){
+  const from=document.getElementById('tr-from').value;
+  const to=document.getElementById('tr-to').value;
+  const staff=document.getElementById('tr-staff').value.trim();
+  const lens=document.getElementById('tr-cat').value;
+  const sph=document.getElementById('tr-sph').value.trim();
+  const cyl=document.getElementById('tr-cyl').value.trim();
+  if(from===to){showFb('tr-fb','发出与接收分行不能相同','err');return;}
+  if(!staff){showFb('tr-fb','请输入员工姓名','warn');return;}
+  if(!sph){showFb('tr-fb','请输入 SPH 度数','warn');return;}
+  const cur=getQ(from,lens,sph,cyl);
+  if(cur<trQty){showFb('tr-fb',`${from} 库存不足！该度数目前只有 ${cur} 片`,'err');return;}
+  const log={id:nextId++,type:'TRANSFER',branch:from,toBranch:to,staff,lens,sph,cyl,qty:trQty,time:nowStr()};
+  applyLog(log);logs.unshift(log);
+  showFb('tr-fb',`调货成功 ✓  ${from} → ${to} | ${lens}  ${sph}${cyl?' / '+cyl:''}  × ${trQty} | ${staff}`,'ok');
+  renderTrLogs();renderDashboard();
+}
+function clearTrForm(){['tr-staff','tr-sph','tr-cyl'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});trQty=1;document.getElementById('tr-qty-val').textContent=1;document.getElementById('tr-fb').innerHTML='';}
+function renderTrLogs(){document.getElementById('tr-logs').innerHTML=logs.filter(l=>l.type==='TRANSFER').slice(0,10).map(l=>logHtml(l,false)).join('')||'<div class="empty">暂无调货记录</div>';}
+
+// ── SEARCH ──
+function doSearch(){
+  const sph=document.getElementById('srch-sph').value.trim();
+  const cyl=document.getElementById('srch-cyl').value.trim();
+  const cat=document.getElementById('srch-cat').value;
+  const cList=cat?[cat]:lensTypes.map(l=>l.name);
+  let html='';
+  cList.forEach(lens=>{
+    let rows='';
+    BRANCHES.forEach(b=>{
+      Object.keys(inventory[b]?.[lens]||{}).forEach(k=>{
+        const [ks,kc]=k.split('|');
+        if(sph&&ks!==sph) return;
+        if(cyl&&kc!==cyl) return;
+        const v=inventory[b][lens][k]||0;
+        rows+=`<tr><td>${b}</td><td style="font-family:var(--mono)">${ks}${kc?' / '+kc:''}</td><td style="text-align:center"><span class="pill ${v===0?'pill-gray':v===1?'pill-amber':'pill-green'}">${v} pcs</span></td></tr>`;
+      });
+    });
+    if(rows) html+=`<div class="card"><div style="font-size:12px;font-weight:600;color:var(--teal);margin-bottom:8px">${lens}</div>
+      <table class="tbl"><thead><tr><th>分行</th><th>度数</th><th style="text-align:center">库存</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  });
+  document.getElementById('srch-results').innerHTML=html||'<div class="empty">未找到符合条件的库存</div>';
+}
+
+// ── LENS MGMT ──
+function renderLensTypes(){
+  document.getElementById('lt-body').innerHTML=lensTypes.map((l,i)=>`<tr><td>${l.name}</td><td>${l.brand||'—'}</td><td style="display:flex;gap:6px">
+    <button class="btn btn-sm" style="border-color:var(--amber);color:var(--amber)" onclick="openEditLens(${i})">✏ 编辑</button>
+    <button class="btn btn-sm btn-danger" onclick="confirmDeleteLens(${i})">🗑 删除</button>
+  </td></tr>`).join('');
+}
+function addLensType(){
+  const n=document.getElementById('nl-name').value.trim();if(!n)return;
+  const b=document.getElementById('nl-brand').value.trim();
+  lensTypes.push({name:n,brand:b});
+  BRANCHES.forEach(br=>{if(!inventory[br])inventory[br]={};inventory[br][n]={};});
+  document.getElementById('nl-name').value='';document.getElementById('nl-brand').value='';
+  renderLensTypes();refreshAllSelects();
+}
+function openEditLens(i){editLensIdx=i;document.getElementById('eln-name').value=lensTypes[i].name;document.getElementById('eln-brand').value=lensTypes[i].brand||'';document.getElementById('edit-lens-overlay').classList.add('open');}
+function saveEditLens(){if(editLensIdx>=0){lensTypes[editLensIdx].name=document.getElementById('eln-name').value.trim();lensTypes[editLensIdx].brand=document.getElementById('eln-brand').value.trim();renderLensTypes();refreshAllSelects();}closeModal('edit-lens-overlay');}
+function confirmDeleteLens(i){
+  document.getElementById('confirm-msg').textContent=`确定删除镜片「${lensTypes[i].name}」？相关库存数据也会一并删除。`;
+  document.getElementById('confirm-ok-btn').textContent='确认删除';
+  document.getElementById('confirm-ok-btn').onclick=()=>{lensTypes.splice(i,1);BRANCHES.forEach(b=>{if(inventory[b])delete inventory[b][lensTypes[i]?.name];});renderLensTypes();refreshAllSelects();closeModal('confirm-overlay');};
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+
+// ── LOGS ──
+function renderLogs(){
+  const bf=document.getElementById('lf-branch').value;
+  const tf=document.getElementById('lf-type').value;
+  const sf=document.getElementById('lf-staff').value.trim().toLowerCase();
+  const fl=logs.filter(l=>{
+    if(bf&&l.branch!==bf&&l.toBranch!==bf) return false;
+    if(tf&&l.type!==tf) return false;
+    if(sf&&!(l.staff||'').toLowerCase().includes(sf)) return false;
+    return true;
+  });
+  document.getElementById('full-logs').innerHTML=fl.length?`<div class="card" style="padding:6px 16px">${fl.map(l=>logHtml(l,true)).join('')}</div>`:'<div class="empty">无匹配记录</div>';
+}
+function confirmDeleteLog(id){
+  const log=logs.find(l=>l.id===id);if(!log)return;
+  const deg=log.sph+(log.cyl?' / '+log.cyl:'');
+  document.getElementById('confirm-msg').textContent=`删除后库存将自动回滚。\n类型：${log.type}  |  ${log.branch}${log.toBranch?' → '+log.toBranch:''}  |  ${log.lens} ${deg}  × ${log.qty}`;
+  document.getElementById('confirm-ok-btn').textContent='确认删除';
+  document.getElementById('confirm-ok-btn').onclick=()=>{
+    const idx=logs.findIndex(l=>l.id===id);if(idx<0)return;
+    rollbackLog(logs[idx]);logs.splice(idx,1);
+    renderLogs();renderDashboard();
+    if(document.getElementById('sec-inventory').classList.contains('active')){renderBranchGrid();renderInventory();}
+    closeModal('confirm-overlay');
+  };
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+function openEditLog(id){
+  editLogId=id;const log=logs.find(l=>l.id===id);if(!log)return;
+  document.getElementById('el-sub').textContent=`[${log.type}]  ${log.time}`;
+  const isTr=log.type==='TRANSFER';
+  document.getElementById('el-in-fields').style.display=isTr?'none':'block';
+  document.getElementById('el-tr-fields').style.display=isTr?'block':'none';
+  const populate=(selId,items,val)=>{document.getElementById(selId).innerHTML=items.map(x=>`<option ${x===val?'selected':''}>${x}</option>`).join('');};
+  const cNames=lensTypes.map(l=>l.name);
+  if(!isTr){
+    populate('el-branch',BRANCHES,log.branch);populate('el-cat',cNames,log.lens);
+    document.getElementById('el-sph').value=log.sph;document.getElementById('el-cyl').value=log.cyl||'';
+    document.getElementById('el-qty').value=log.qty;document.getElementById('el-staff').value=log.staff;
+  } else {
+    populate('el-from',BRANCHES,log.branch);populate('el-to',BRANCHES,log.toBranch);populate('el-tr-cat',cNames,log.lens);
+    document.getElementById('el-tr-sph').value=log.sph;document.getElementById('el-tr-cyl').value=log.cyl||'';
+    document.getElementById('el-tr-qty').value=log.qty;document.getElementById('el-tr-staff').value=log.staff;
+  }
+  document.getElementById('edit-log-overlay').classList.add('open');
+}
+function saveEditLog(){
+  const idx=logs.findIndex(l=>l.id===editLogId);if(idx<0){closeModal('edit-log-overlay');return;}
+  const old=logs[idx];rollbackLog(old);
+  let newLog;
+  if(old.type!=='TRANSFER'){
+    newLog={id:old.id,type:old.type,branch:document.getElementById('el-branch').value,lens:document.getElementById('el-cat').value,sph:document.getElementById('el-sph').value.trim(),cyl:document.getElementById('el-cyl').value.trim(),qty:parseInt(document.getElementById('el-qty').value)||1,staff:document.getElementById('el-staff').value.trim(),time:old.time+' (已修改)'};
+  } else {
+    const from=document.getElementById('el-from').value,to=document.getElementById('el-to').value;
+    if(from===to){applyLog(old);alert('发出和接收分行不能相同');return;}
+    newLog={id:old.id,type:'TRANSFER',branch:from,toBranch:to,lens:document.getElementById('el-tr-cat').value,sph:document.getElementById('el-tr-sph').value.trim(),cyl:document.getElementById('el-tr-cyl').value.trim(),qty:parseInt(document.getElementById('el-tr-qty').value)||1,staff:document.getElementById('el-tr-staff').value.trim(),time:old.time+' (已修改)'};
+  }
+  applyLog(newLog);logs[idx]=newLog;
+  closeModal('edit-log-overlay');renderLogs();renderDashboard();
+  if(document.getElementById('sec-inventory').classList.contains('active')){renderBranchGrid();renderInventory();}
+}
+
+// ── REPORTS ──
+function renderReports(){
+  const maxB=Math.max(...BRANCHES.map(b=>branchTotal(b)),1);
+  document.getElementById('rep-branch').innerHTML=BRANCHES.map(b=>{const t=branchTotal(b);return`<div class="rep-row"><div style="min-width:130px;font-weight:500">${b}</div><div class="rep-bar-wrap"><div class="rep-bar" style="width:${Math.round(t/maxB*100)}%"></div></div><div class="rep-num">${t}</div></div>`;}).join('');
+  const usage={};
+  logs.filter(l=>l.type==='OUT').forEach(l=>{const k=l.lens+' '+l.sph+(l.cyl?' / '+l.cyl:'');usage[k]=(usage[k]||0)+l.qty;});
+  const sorted=Object.entries(usage).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  document.getElementById('rep-top').innerHTML=sorted.length?sorted.map(([k,v],_,arr)=>`<div class="rep-row"><div style="min-width:200px;font-size:12px">${k}</div><div class="rep-bar-wrap"><div class="rep-bar" style="width:${Math.round(v/arr[0][1]*100)}%"></div></div><div class="rep-num">${v}</div></div>`).join(''):'<div class="empty">暂无出库记录</div>';
+}
+
+// ── SETTINGS: BRANCHES ──
+function switchSettingsTab(tab,btn){
+  document.querySelectorAll('#sec-settings .tab').forEach(t=>t.classList.remove('active'));btn.classList.add('active');
+  document.getElementById('st-branches').style.display=tab==='branches'?'block':'none';
+  document.getElementById('st-users').style.display=tab==='users'?'block':'none';
+}
+function renderBranchesSettings(){
+  document.getElementById('branches-body').innerHTML=BRANCHES.map(b=>`<tr><td><b>${b}</b></td><td style="font-family:var(--mono)">${branchTotal(b)} pcs</td><td><button class="btn btn-sm btn-danger" onclick="confirmDeleteBranch('${esc(b)}')">🗑 删除</button></td></tr>`).join('');
+}
+function addBranch(){
+  const name=document.getElementById('nb-name').value.trim();
+  if(!name){showFb('nb-fb','请输入分行名称','warn');return;}
+  if(BRANCHES.includes(name)){showFb('nb-fb','该分行已存在','err');return;}
+  BRANCHES.push(name);inventory[name]={};
+  document.getElementById('nb-name').value='';
+  refreshAllSelects();renderBranchesSettings();renderDashboard();
+  showFb('nb-fb',`分行「${name}」已新增成功`,'ok');
+}
+function confirmDeleteBranch(b){
+  const total=branchTotal(b);
+  if(total>0){
+    document.getElementById('confirm-msg').textContent=`无法删除！「${b}」目前还有 ${total} pcs 库存。\n请先清空该分行所有库存，再执行删除操作。`;
+    document.getElementById('confirm-ok-btn').textContent='知道了';
+    document.getElementById('confirm-ok-btn').onclick=()=>closeModal('confirm-overlay');
+  } else {
+    document.getElementById('confirm-msg').textContent=`确定删除分行「${b}」？此操作不可恢复，相关调货记录来源将保留但分行会从系统移除。`;
+    document.getElementById('confirm-ok-btn').textContent='确认删除';
+    document.getElementById('confirm-ok-btn').onclick=()=>{
+      BRANCHES.splice(BRANCHES.indexOf(b),1);delete inventory[b];
+      refreshAllSelects();renderBranchesSettings();renderDashboard();closeModal('confirm-overlay');
+    };
+  }
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+
+// ── SETTINGS: USERS ──
+function renderUsers(){
+  document.getElementById('users-body').innerHTML=users.map((u,i)=>`<tr><td>${u.name}</td><td>${u.branch}</td><td><span class="pill ${u.role==='manager'?'pill-blue':'pill-gray'}">${u.role==='manager'?'管理层':'员工'}</span></td><td style="text-align:center">✓</td><td style="text-align:center">✓</td><td style="text-align:center">${u.role==='manager'?'✓':'—'}</td><td style="text-align:center">${u.role==='manager'?'✓':'—'}</td><td style="text-align:center">${u.role==='manager'?'✓':'—'}</td><td><button class="btn btn-sm btn-danger" onclick="deleteUser(${i})">删除</button></td></tr>`).join('');
+}
+function addUser(){const n=document.getElementById('su-name').value.trim();if(!n)return;users.push({name:n,branch:document.getElementById('su-branch').value,role:document.getElementById('su-role').value});document.getElementById('su-name').value='';renderUsers();}
+function deleteUser(i){users.splice(i,1);renderUsers();}
+
+// ── OVERLAY CLOSE ──
+['modal-overlay','edit-log-overlay','edit-lens-overlay','confirm-overlay'].forEach(id=>{
+  document.getElementById(id).addEventListener('click',function(e){if(e.target===this)closeModal(id);});
+});
+
+// ── INIT ──
+refreshAllSelects();
+renderDashboard();
+</script>
+</body>
+</html>
